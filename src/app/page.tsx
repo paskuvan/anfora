@@ -10,6 +10,7 @@ import Indicadores from "@/components/Indicadores";
 import Login from "@/components/Login";
 import Metas from "@/components/Metas";
 import Recordatorio from "@/components/Recordatorio";
+import Respaldo from "@/components/Respaldo";
 import { useAnfora } from "@/lib/datos";
 import { borrarLocal, leerLocal, type Datos } from "@/lib/medidas";
 import { supabase } from "@/lib/supabase";
@@ -160,6 +161,16 @@ function App({ sb, sesion }: { sb: SupabaseClient; sesion: Session }) {
         <Historial
           registros={a.registros}
           onBorrar={(id) => a.borrarMedicion(id).catch((err) => alert(err.message))}
+        />
+      </Tarjeta>
+
+      <Tarjeta titulo="Respaldo de tus datos">
+        <Respaldo
+          registros={a.registros}
+          altura={a.altura}
+          frecuenciaDias={a.frecuenciaDias}
+          metas={a.metas}
+          onRestaurar={a.importar}
         />
       </Tarjeta>
 
