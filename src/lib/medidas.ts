@@ -1,7 +1,3 @@
-"use client";
-
-import { useMemo, useSyncExternalStore } from "react";
-
 // ---------- Tipos ----------
 
 export const ZONAS = [
@@ -14,6 +10,12 @@ export const ZONAS = [
 ] as const;
 
 export type Zona = (typeof ZONAS)[number]["key"];
+export type Campo = "peso" | Zona;
+
+export const CAMPOS: { key: Campo; label: string; unidad: string }[] = [
+  { key: "peso", label: "Peso", unidad: "kg" },
+  ...ZONAS.map((z) => ({ key: z.key, label: z.label, unidad: "cm" })),
+];
 
 export type Registro = {
   id: string;
@@ -27,48 +29,48 @@ export type Datos = {
   registros: Registro[];
 };
 
-// ---------- Almacenamiento (localStorage) ----------
+export type Metas = Partial<Record<Campo, number>>;
 
-const CLAVE = "anfora:v1";
-const EVENTO = "anfora:cambio";
-const VACIO: Datos = { registros: [] };
+export type Foto = {
+  id: string;
+  medicion_id: string;
+  ruta: string;
+  vista: "frente" | "perfil" | "espalda";
+  url?: string; // URL firmada temporal
+};
 
-function suscribir(cb: () => void) {
-  window.addEventListener(EVENTO, cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener(EVENTO, cb);
-    window.removeEventListener("storage", cb);
-  };
+export const VISTAS = [
+  { key: "frente", label: "Frente" },
+  { key: "perfil", label: "Perfil" },
+  { key: "espalda", label: "Espalda" },
+] as const;
+
+export function sumarDias(iso: string, dias: number) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const f = new Date(a, m - 1, d + dias);
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
 }
 
-export function guardarDatos(datos: Datos) {
-  const ordenados = [...datos.registros].sort((a, b) => a.fecha.localeCompare(b.fecha));
-  localStorage.setItem(CLAVE, JSON.stringify({ ...datos, registros: ordenados }));
-  window.dispatchEvent(new Event(EVENTO));
+export function hoyISO() {
+  return sumarDias(new Date().toLocaleDateString("sv-SE"), 0);
 }
 
-/** Devuelve los datos guardados, o null mientras no se ha leído el navegador. */
-export function useDatos(): Datos | null {
-  const crudo = useSyncExternalStore(
-    suscribir,
-    () => localStorage.getItem(CLAVE) ?? "",
-    () => null,
-  );
-  return useMemo(() => {
-    if (crudo === null) return null;
-    if (!crudo) return VACIO;
-    try {
-      const d = JSON.parse(crudo) as Datos;
-      return { altura: d.altura, registros: Array.isArray(d.registros) ? d.registros : [] };
-    } catch {
-      return VACIO;
-    }
-  }, [crudo]);
+// ---------- Datos de la versión 1 (localStorage) ----------
+// Solo se usan para ofrecer importarlos a la cuenta.
+
+const CLAVE_LOCAL = "anfora:v1";
+
+export function leerLocal(): Datos | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_LOCAL) ?? "null") as Datos | null;
+    return d && Array.isArray(d.registros) && d.registros.length > 0 ? d : null;
+  } catch {
+    return null;
+  }
 }
 
-export function nuevoId() {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+export function borrarLocal() {
+  localStorage.removeItem(CLAVE_LOCAL);
 }
 
 // ---------- Indicadores ----------
