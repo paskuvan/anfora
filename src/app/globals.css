@@ -1,26 +1,21 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-sans-app);
+  --font-serif: var(--font-serif-app);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Paleta "arcilla": tonos terracota de un ánfora */
+  --color-arcilla-50: #fbf5f1;
+  --color-arcilla-100: #f4e6dd;
+  --color-arcilla-200: #ead5c9;
+  --color-arcilla-500: #c86a43;
+  --color-arcilla-600: #b5562f;
+  --color-arcilla-700: #964525;
+  --color-arcilla-800: #7a3a22;
+  --color-arcilla-900: #5c2c1b;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fdf9f6;
+  color: #292524;
 }

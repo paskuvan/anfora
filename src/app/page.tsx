@@ -1,69 +1,103 @@
-import Image from "next/image";
+"use client";
+
+import { useRef } from "react";
+import Formulario from "@/components/Formulario";
+import Grafico from "@/components/Grafico";
+import Historial from "@/components/Historial";
+import Indicadores from "@/components/Indicadores";
+import { guardarDatos, useDatos, type Datos, type Registro } from "@/lib/medidas";
+
+function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-arcilla-100 bg-white/70 p-5 shadow-sm sm:p-6">
+      <h2 className="mb-4 font-serif text-xl text-arcilla-900">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
 
 export default function Home() {
+  const datos = useDatos();
+  const archivo = useRef<HTMLInputElement>(null);
+
+  if (!datos) return null; // aún leyendo el navegador
+
+  const ultimo = datos.registros.at(-1);
+
+  function guardar(r: Registro, altura?: number) {
+    guardarDatos({ altura: altura ?? datos!.altura, registros: [...datos!.registros, r] });
+  }
+
+  function borrar(id: string) {
+    guardarDatos({ ...datos!, registros: datos!.registros.filter((r) => r.id !== id) });
+  }
+
+  function exportar() {
+    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `anfora-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function importar(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text()) as Datos;
+      if (!Array.isArray(d.registros)) throw new Error();
+      if (confirm(`¿Reemplazar tus datos actuales con ${d.registros.length} mediciones del respaldo?`)) {
+        guardarDatos(d);
+      }
+    } catch {
+      alert("El archivo no es un respaldo válido de Ánfora.");
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8 sm:py-12">
+      <header className="grid gap-1">
+        <h1 className="font-serif text-4xl text-arcilla-900 sm:text-5xl">Ánfora</h1>
+        <p className="text-stone-600">Registra tus medidas y mira cómo cambia tu cuerpo, centímetro a centímetro.</p>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Tarjeta titulo="Nueva medición">
+          <Formulario alturaInicial={datos.altura} onGuardar={guardar} />
+        </Tarjeta>
+
+        <div className="grid content-start gap-6">
+          <Tarjeta titulo="Tus indicadores">
+            {ultimo ? (
+              <Indicadores registro={ultimo} altura={datos.altura} />
+            ) : (
+              <p className="text-sm text-stone-500">Guarda tu primera medición para ver tus indicadores.</p>
+            )}
+          </Tarjeta>
+          <Tarjeta titulo="Evolución">
+            <Grafico registros={datos.registros} />
+          </Tarjeta>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      <Tarjeta titulo="Historial">
+        <Historial registros={datos.registros} onBorrar={borrar} />
+      </Tarjeta>
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+        <p>Tus datos se guardan solo en este navegador. Nada se envía a internet.</p>
+        <div className="flex gap-3">
+          <button onClick={exportar} className="underline hover:text-arcilla-700">
+            Descargar respaldo
+          </button>
+          <button onClick={() => archivo.current?.click()} className="underline hover:text-arcilla-700">
+            Restaurar respaldo
+          </button>
+          <input ref={archivo} type="file" accept="application/json" hidden onChange={importar} />
         </div>
-      </main>
-    </div>
+      </footer>
+    </main>
   );
 }
