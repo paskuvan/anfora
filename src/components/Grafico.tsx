@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ZONAS, formatearFecha, type Registro } from "@/lib/medidas";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CAMPOS as OPCIONES, formatearFecha, type Metas, type Registro } from "@/lib/medidas";
 
-const OPCIONES = [{ key: "peso", label: "Peso", unidad: "kg" }, ...ZONAS.map((z) => ({ key: z.key, label: z.label, unidad: "cm" }))] as const;
-
-export default function Grafico({ registros }: { registros: Registro[] }) {
+export default function Grafico({ registros, metas = {} }: { registros: Registro[]; metas?: Metas }) {
   const disponibles = OPCIONES.filter((o) => registros.some((r) => r[o.key] !== undefined));
   const [elegida, setElegida] = useState<string>("cintura");
   const opcion = disponibles.find((o) => o.key === elegida) ?? disponibles[0];
@@ -16,6 +14,9 @@ export default function Grafico({ registros }: { registros: Registro[] }) {
   const datos = registros
     .filter((r) => r[opcion.key] !== undefined)
     .map((r) => ({ fecha: r.fecha, valor: r[opcion.key] }));
+  const meta = metas[opcion.key];
+  const valores = datos.map((d) => d.valor!).concat(meta ?? []);
+  const dominio = [Math.floor(Math.min(...valores) - 2), Math.ceil(Math.max(...valores) + 2)];
 
   return (
     <div className="grid gap-4">
@@ -55,7 +56,7 @@ export default function Grafico({ registros }: { registros: Registro[] }) {
               tickLine={false}
             />
             <YAxis
-              domain={["dataMin - 2", "dataMax + 2"]}
+              domain={dominio}
               tick={{ fontSize: 12, fill: "#78716c" }}
               axisLine={false}
               tickLine={false}
@@ -67,6 +68,14 @@ export default function Grafico({ registros }: { registros: Registro[] }) {
               formatter={(v) => [`${Number(v).toLocaleString("es-CL")} ${opcion.unidad}`, opcion.label]}
               contentStyle={{ borderRadius: 8, borderColor: "#ead5c9" }}
             />
+            {meta !== undefined && (
+              <ReferenceLine
+                y={meta}
+                stroke="#059669"
+                strokeDasharray="6 4"
+                label={{ value: `Meta ${meta.toLocaleString("es-CL")}`, position: "insideTopRight", fill: "#047857", fontSize: 12 }}
+              />
+            )}
             <Line
               type="monotone"
               dataKey="valor"
