@@ -117,11 +117,15 @@ export function useAnfora(sb: SupabaseClient, userId: string) {
       await cargar();
     },
 
-    async importar(registros: Registro[], altura?: number) {
+    async importar(registros: Registro[], altura?: number, metas?: Metas) {
       if (registros.length) {
         await ejecutar(sb.from("mediciones").insert(registros.map((r) => aFila(r))));
       }
       if (altura && !estado.altura) await guardarPerfil({ altura });
+      const filasMetas = Object.entries(metas ?? {})
+        .filter(([zona, valor]) => CAMPOS.some((c) => c.key === zona) && Number(valor) > 0)
+        .map(([zona, valor]) => ({ user_id: userId, zona, valor: Number(valor) }));
+      if (filasMetas.length) await ejecutar(sb.from("metas").upsert(filasMetas));
       await cargar();
     },
 
